@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*~
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+
+# Datasets and Outputs
+downloads/
+vctk/
+runs/
+graphs/
+*.zip
+
+# Visualizations and Documents
+*.png
+*.pdf
+paper_text.txt
+
+# Model Checkpoints
+*.pt
+*.pth
+
+# OS / WSL Artifacts
+*:Zone.Identifier
