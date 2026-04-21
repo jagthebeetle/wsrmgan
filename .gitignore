@@ -17,6 +17,8 @@ downloads/
 vctk/
 runs/
 graphs/
+data/clean/
+data/noisy/
 *.zip
 
 # Visualizations and Documents

@@ -14,29 +14,37 @@ wsrmgan/
 │   └── extract_pdf.py    # Utility script to extract text from PDFs
 ├── model.py              # WSR-MGAN core architecture (Generator & Discriminator)
 ├── loss.py               # Multi-Resolution STFT and Adversarial Loss functions
-├── train.py              # Training loop skeleton
-├── visualize.py          # Script for computational graphs and TensorBoard output
+├── dataset.py            # Custom AudioDataset for loading generated clean/noisy pairs
+├── generate_dataset.py   # Script to synthesize pre-training dataset (noisy/clean pairs)
+├── train.py              # Training loop with dynamic TensorBoard logging (metrics, audio)
+├── visualize.py          # Offline static analysis (parameter counts, computational graphs)
 └── README.md             # Project documentation
 ```
 
-## Running Validations
+## Running Validations & Training
 
-You can validate the implementation and explore the architectural footprint using our visualization scripts.
+You can validate the implementation and explore the architectural footprint using our tools. We maintain a clean separation of concerns: `visualize.py` acts as a static offline analyzer, while `train.py` handles all dynamic metrics and logs.
 
-1. **Verify Model Dimensions & Parameters**
-   Run the model file directly to ensure the output tensor shapes match the input and to print the exact parameter counts (verifying the ~1.62M constraint of the lite model).
-   ```bash
-   mamba run -n wsrmgan python model.py
-   ```
-
-2. **Generate TensorBoard Visualizations**
-   Run the visualization script to generate a computational graph and dummy spectrogram outputs.
+1. **Static Analysis & Architecture Constraints (`visualize.py`)**
+   Run the offline visualization script to verify the model dimensions, print exact parameter counts via `torchinfo` (ensuring we meet the ~1.62M constraint of the lite model), and export static node-edge `.png` graphs of the generator via `torchviz`.
    ```bash
    mamba run -n wsrmgan python visualize.py
    ```
 
-3. **View TensorBoard**
-   Start the TensorBoard server to view the generated graphs, audio clips, and spectrograms.
+2. **Generate Training Dataset**
+   Generate a set of mixed clean/noisy waveforms to use for training tests.
+   ```bash
+   mamba run -n wsrmgan python generate_dataset.py
+   ```
+
+3. **Train Model & TensorBoard Logging (`train.py`)**
+   Run the training loop. This script records loss metrics directly to TensorBoard to track model convergence dynamically over time.
+   ```bash
+   mamba run -n wsrmgan python train.py --epochs 3
+   ```
+
+4. **View TensorBoard**
+   Start the TensorBoard server to view live training graphs and dynamic logs.
    ```bash
    mamba run -n wsrmgan tensorboard --logdir=runs
    ```

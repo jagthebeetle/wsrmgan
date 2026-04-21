@@ -4,6 +4,8 @@ from torch.utils.data import DataLoader, TensorDataset
 from model import WSR_MGAN_Generator, MetricDiscriminator
 from loss import WSR_MGAN_Loss
 import argparse
+from dataset import AudioDataset
+from torch.utils.tensorboard import SummaryWriter
 
 def train(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -19,14 +21,16 @@ def train(args):
     # 3. Loss function
     criterion = WSR_MGAN_Loss(alpha1=1.0, alpha2=1.0, alpha3=1.0).to(device)
     
-    # 4. Dummy Dataset (since dataset isn't available yet)
-    # 2 batches of size 4, 1 channel, 16384 sequence length (~1s audio at 16kHz)
-    clean_audio = torch.randn(8, 1, 16384)
-    noisy_audio = torch.randn(8, 1, 16384)
-    dataset = TensorDataset(clean_audio, noisy_audio)
+    # 4. Dataset and DataLoader
+    clean_dir = "data/clean"
+    noisy_dir = "data/noisy"
+    dataset = AudioDataset(clean_dir, noisy_dir)
     dataloader = DataLoader(dataset, batch_size=4, shuffle=True)
     
-    print("Starting dummy training loop...")
+    print("Starting training loop with actual dataset...")
+    
+    writer = SummaryWriter(log_dir="runs/wsrmgan_experiment")
+    global_step = 0
     
     for epoch in range(args.epochs):
         generator.train()
@@ -72,6 +76,21 @@ def train(args):
             print(f"Epoch [{epoch+1}/{args.epochs}] Batch {batch_idx+1}/{len(dataloader)}")
             print(f"  D Loss: {loss_d.item():.4f} (Real: {loss_real.item():.4f}, Fake: {loss_fake.item():.4f}, Mix: {loss_mix.item():.4f})")
             print(f"  G Loss: {loss_g.item():.4f} (L1: {l1.item():.4f}, STFT: {stft.item():.4f}, Adv: {adv.item():.4f})")
+            
+            # Log to TensorBoard
+            writer.add_scalar('Loss/Discriminator/Total', loss_d.item(), global_step)
+            writer.add_scalar('Loss/Discriminator/Real', loss_real.item(), global_step)
+            writer.add_scalar('Loss/Discriminator/Fake', loss_fake.item(), global_step)
+            writer.add_scalar('Loss/Discriminator/Mix', loss_mix.item(), global_step)
+            
+            writer.add_scalar('Loss/Generator/Total', loss_g.item(), global_step)
+            writer.add_scalar('Loss/Generator/L1', l1.item(), global_step)
+            writer.add_scalar('Loss/Generator/STFT', stft.item(), global_step)
+            writer.add_scalar('Loss/Generator/Adv', adv.item(), global_step)
+            
+            global_step += 1
+            
+    writer.close()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
